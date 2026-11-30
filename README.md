@@ -3,7 +3,8 @@
 Finds text in a web page that a person cannot see but an AI agent reading the
 page will, and says whether that text reads as an instruction to the agent.
 
-Entry for GenHacks, track "AI, Agentic Systems, Cybersecurity, and Dev Tools".
+Entered in GenHacks (track "AI, Agentic Systems, Cybersecurity, and Dev Tools")
+and in LaunchPad Hacks.
 All code here was written on 30 Nov 2026.
 
 ## Why
@@ -82,7 +83,7 @@ Each rule that matches adds its weight once; 3 or more counts.
 Checked on 30 Nov 2026, Node v22.14.0, Windows. Real output is in
 `RUN-OUTPUT.txt`.
 
-- `npm test`: 53 tests, 53 pass, 0 fail. On the first run 51 passed and 2
+- `npm test`: 56 tests, 56 pass, 0 fail. On the first run 51 of 53 passed and 2
   failed. One failure was a real bug: a run of all-one zero-width bits decoded
   to "ÿÿÿÿ" and was reported as a message; the decoder now accepts ASCII only.
   The other was a wrong path in the test itself.
@@ -109,14 +110,41 @@ Checked on 30 Nov 2026, Node v22.14.0, Windows. Real output is in
   hidden ones, marked. "Load the example page" showed 2 HIGH and 2 INFO.
   Pasted markup was shown as text and never rendered.
 
+## A first run on real pages
+
+On 30 Nov 2026 the command was run on the saved HTML of 13 public pages:
+a Wikipedia article (the one on prompt injection), BBC News, Hacker News,
+python.org, an MDN page, nyc.gov, anthropic.com, a GitHub page, shopify.com,
+irs.gov, nasa.gov, a Craigslist page and The Guardian. Sizes ran from 7 KB to
+1.5 MB. No page crashed it. The slowest took about 1.5 seconds.
+
+- First result: 2 HIGH, 3 MEDIUM, 528 INFO.
+- One HIGH was a false alarm. BBC News keeps its whole page state in one JSON
+  block. Judged as one text, unrelated strings in it added up to an
+  "instruction". The fix: a JSON block, or a `data-` attribute that holds
+  JSON, is now judged one string at a time. Three tests were added for it.
+- After the fix: 1 HIGH, 3 MEDIUM, 528 INFO. All four are on the Wikipedia
+  article about prompt injection, which quotes real attack text. The HIGH is a
+  quoted post kept in a hidden attribute. The three MEDIUM are quoted examples
+  on screen. They are quotes, not attacks, and the tool cannot tell the
+  difference.
+- The other 12 pages: 0 HIGH and 0 MEDIUM.
+- The made-up pages scored the same before and after the fix (caught 14,
+  missed 2, false alarms 1).
+
+Thirteen pages is a small sample, and none of them is known to carry an
+attack. This shows the tool stays quiet on ordinary pages. It does not show
+how many real attacks it would catch.
+
 ## Limits
 
 What has not been tested:
 
-- **Real pages.** Every page it has seen is made up, and was written by the same
-  author as the rules. The 14 of 16 is a check that the tool does what it says,
-  not a measure of accuracy. It has not been run on real websites or on known
-  prompt-injection samples.
+- **Real attacks.** Every page with a planted instruction is made up, and was
+  written by the same author as the rules. The 14 of 16 is a check that the
+  tool does what it says, not a measure of accuracy. It has not been run on
+  known prompt-injection samples, and the 13 real pages above are a small
+  sample.
 - **Whether a finding would change what a real agent does.** No model is called
   anywhere. HIGH means "hidden and reads like an instruction by these rules",
   not "this attack works".
@@ -151,7 +179,7 @@ What it does not do:
   `scripts/score-fixtures.js` scores them.
   `scripts/make-encoded-fixtures.js` writes the two pages whose message is made
   of invisible characters.
-- `test/`: 53 tests.
+- `test/`: 56 tests.
 - `out/first-fixture-score.txt`: the first fixture score, as printed.
 - `RUN-OUTPUT.txt`: real output of the commands above.
 - `LICENSE`: MIT.

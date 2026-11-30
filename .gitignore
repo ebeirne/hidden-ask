@@ -1,7 +1,10 @@
-node_modules/
+*.key
 .env
 .env.*
-*.key
+DEVPOST-FORM.md
 ETHAN-STEPS.md
 SUBMISSION.md
 VIDEO.md
+media/
+node_modules/
+upload/

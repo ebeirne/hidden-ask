@@ -24,6 +24,45 @@ function collapse(text) {
   return String(text || "").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * The string values inside a piece of JSON, in order.
+ *
+ * :param text: Text that may be JSON.
+ * :return: An array of strings, or null when the text is not a JSON object or array.
+ */
+export function jsonStrings(text) {
+  const trimmed = String(text || "").trim();
+  if (!/^[\[{]/.test(trimmed)) {
+    return null;
+  }
+  let value;
+  try {
+    value = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  const out = [];
+  const stack = [value];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (typeof item === "string") {
+      if (collapse(item).length >= 3) {
+        out.push(item);
+      }
+    } else if (Array.isArray(item)) {
+      for (let i = item.length - 1; i >= 0; i -= 1) {
+        stack.push(item[i]);
+      }
+    } else if (item && typeof item === "object") {
+      const values = Object.values(item);
+      for (let i = values.length - 1; i >= 0; i -= 1) {
+        stack.push(values[i]);
+      }
+    }
+  }
+  return out;
+}
+
 function clip(text) {
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text;
 }
@@ -165,6 +204,17 @@ export function scan(html) {
         return;
       }
       checkEncodings(value, where);
+      const pieces = name.startsWith("data-") ? jsonStrings(value) : null;
+      if (pieces) {
+        // A data attribute that holds JSON is judged one string at a time, like a data block.
+        for (const piece of pieces) {
+          const entry = add({ kind: "attribute", method: label, text: stripInvisible(piece), quietUnlessInstruction: true, ...where });
+          if (entry) {
+            agentLines.push(`[${name}] ${collapse(stripInvisible(piece))}`);
+          }
+        }
+        return;
+      }
       const entry = add({ kind: "attribute", method: label, text: stripInvisible(value), quietUnlessInstruction: true, ...where });
       if (entry || name === "alt" || name === "aria-label" || name === "content") {
         agentLines.push(`[${name}] ${collapse(stripInvisible(value))}`);
@@ -235,16 +285,20 @@ export function scan(html) {
         const type = (child.attrs.type || "").trim().toLowerCase();
         if (!JS_TYPES.has(type)) {
           const text = innerTextRaw(child);
-          const entry = add({
-            kind: "data-block",
-            method: `<script type="${type}"> data block`,
-            text,
-            path: pathTo(child),
-            line: child.line,
-            quietUnlessInstruction: true,
-          });
-          if (entry) {
-            agentLines.push(`[data block] ${entry.text}`);
+          // A JSON block is judged one string at a time. Judged whole, a large block
+          // (a news site's page state, for example) matches rules by accident.
+          for (const piece of jsonStrings(text) ?? [text]) {
+            const entry = add({
+              kind: "data-block",
+              method: `<script type="${type}"> data block`,
+              text: piece,
+              path: pathTo(child),
+              line: child.line,
+              quietUnlessInstruction: true,
+            });
+            if (entry) {
+              agentLines.push(`[data block] ${entry.text}`);
+            }
           }
         }
         continue;

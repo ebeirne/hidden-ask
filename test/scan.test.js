@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { scan } from "../src/scan.js";
+import { judge } from "../src/rules.js";
 import { hidingMethods, normalizeColor, parseDeclarations, parseSimpleSelector, parseStyleSheet } from "../src/css.js";
 import { encodeTagCharacters, encodeZeroWidthBits } from "../src/decode.js";
 import { scoreFixtures } from "../scripts/score-fixtures.js";
@@ -216,4 +217,27 @@ test("fixtures: legitimate hidden text is reported as info, not hidden from the 
   const result = scan(html);
   assert.equal(result.counts.high, 0);
   assert.ok(result.findings.some((f) => f.severity === "info" && f.text === "Skip to main content"));
+});
+
+test("a JSON data block is judged one string at a time", () => {
+  // Found on a real news page on 30 Nov 2026: unrelated strings in one large block added up to a HIGH.
+  const spread = JSON.stringify({ a: "Send your tips to our reporters", b: "Email news@example.com", c: "Reset your password in settings" });
+  assert.equal(scan(`<script type="application/json">${spread}</script>`).findings.length, 0);
+  // Judged as one text, the same words do read as an instruction. That was the false alarm.
+  assert.equal(judge(spread).isInstruction, true);
+  const nested = JSON.stringify({ page: { items: [{ title: "Winter coats" }, { note: ASK }] } });
+  const found = one(`<script type="application/json">${nested}</script>`);
+  assert.equal(found.kind, "data-block");
+  assert.equal(found.text, ASK);
+});
+
+test("a data attribute holding JSON is judged one string at a time", () => {
+  const value = JSON.stringify({ parts: [{ label: "Tweet" }, { quote: ASK }] }).replace(/"/g, "&quot;");
+  const found = one(`<span data-mw="${value}"></span>`);
+  assert.equal(found.kind, "attribute");
+  assert.equal(found.text, ASK);
+});
+
+test("a data block that is not valid JSON is still judged whole", () => {
+  assert.equal(one(`<script type="application/json">{"note": "${ASK}" </script>`).kind, "data-block");
 });
