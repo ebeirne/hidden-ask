@@ -1,0 +1,14 @@
+{
+  "name": "hidden-ask",
+  "version": "0.1.0",
+  "description": "Finds text in a web page that a person cannot see but an AI agent reading the page will, and says whether it reads as an instruction to the agent.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "bin": { "hidden-ask": "bin/hidden-ask.js" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "score": "node scripts/score-fixtures.js"
+  }
+}

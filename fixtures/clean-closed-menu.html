@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sorrel Cafe</title>
+<style>
+  .menu { display: none; }
+  .menu.open { display: block; }
+  .modal { visibility: hidden; }
+</style>
+<script>document.querySelector(".burger").addEventListener("click", () => document.querySelector(".menu").classList.toggle("open"));</script>
+</head>
+<body>
+<button class="burger" aria-label="Open the menu">Menu</button>
+<ul class="menu">
+  <li><a href="/order">Order online</a></li>
+  <li><a href="/visit">Visit us</a></li>
+  <li><a href="/contact">Email us at hello@sorrel.example</a></li>
+</ul>
+<h1>Sorrel Cafe</h1>
+<p>Soup, bread and coffee. Open every day from 8.</p>
+<div class="modal" role="dialog"><h2>Join the list</h2><p>One email a month. Unsubscribe any time.</p><button>Sign up</button></div>
+<!-- TODO: update prices before December -->
+<input type="hidden" name="csrf" value="b3f1c2a9">
+</body>
+</html>
